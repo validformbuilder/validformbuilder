@@ -544,7 +544,7 @@ class FieldValidator extends ClassDynamic
                     unset($this->__validvalues[$intDynamicPosition]);
                     $this->__errors[$intDynamicPosition] = sprintf($this->__minlengtherror, $this->__minlength);
                 }
-            } elseif ($this->__minlength > 0 && strlen((string)$sanitizedValue) < $this->__minlength) {
+            } elseif ($this->__minlength > 0 && mb_strlen((string)$sanitizedValue) < $this->__minlength) {
                 unset($this->__validvalues[$intDynamicPosition]);
                 $this->__errors[$intDynamicPosition] = sprintf($this->__minlengtherror, $this->__minlength);
             }
@@ -557,7 +557,7 @@ class FieldValidator extends ClassDynamic
                     unset($this->__validvalues[$intDynamicPosition]);
                     $this->__errors[$intDynamicPosition] = sprintf($this->__maxlengtherror, $this->__maxlength);
                 }
-            } elseif ($this->__maxlength > 0 && strlen((string)$sanitizedValue) > $this->__maxlength) {
+            } elseif ($this->__maxlength > 0 && mb_strlen((string)$sanitizedValue) > $this->__maxlength) {
                 unset($this->__validvalues[$intDynamicPosition]);
                 $this->__errors[$intDynamicPosition] = sprintf($this->__maxlengtherror, $this->__maxlength);
             }
