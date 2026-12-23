@@ -434,10 +434,23 @@ class FieldValidator extends ClassDynamic
 
         $objCondition = $this->__field->getConditionRecursive("enabled");
         if (is_object($objCondition)) {
-            if ($objCondition->isMet($intDynamicPosition)) {
-                $this->__required = ($objCondition->getValue()) ? $this->__required : false;
-            } else {
-                $this->__required = ($objCondition->getValue()) ? false : $this->__required;
+            $blnEnabled = ($objCondition->isMet($intDynamicPosition)) ? $objCondition->getValue() : ! $objCondition->getValue();
+
+            if (! $blnEnabled) {
+                $this->__required = false;
+
+                // *** A browser does not submit a disabled field, so there is no input to validate. Keep the default.
+                if (! $this->__isSubmitted($intDynamicPosition)) {
+                    if ($this->checkOverrideErrors($intDynamicPosition)) {
+                        unset($this->__validvalues[$intDynamicPosition]);
+
+                        return false;
+                    }
+
+                    $this->__validvalues[$intDynamicPosition] = $sanitizedValue;
+
+                    return true;
+                }
             }
         }
 
@@ -831,6 +844,18 @@ class FieldValidator extends ClassDynamic
         }
 
         return (float) $strValue;
+    }
+
+    /**
+     * Check if the request contains a value for this field
+     * @param integer $intDynamicPosition
+     * @return boolean
+     */
+    private function __isSubmitted($intDynamicPosition = 0)
+    {
+        $strFieldName = ($intDynamicPosition > 0) ? $this->__fieldname . "_" . $intDynamicPosition : $this->__fieldname;
+
+        return ValidForm::getIsSet($strFieldName) || isset($_FILES[$strFieldName]);
     }
 
     /**

@@ -5,6 +5,7 @@ namespace ValidFormBuilder\Tests;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ValidFormBuilder\Area;
+use ValidFormBuilder\Comparison;
 use ValidFormBuilder\FieldValidator;
 use ValidFormBuilder\Text;
 use ValidFormBuilder\ValidForm;
@@ -1036,6 +1037,67 @@ class FieldValidatorTest extends TestCase
         $_REQUEST['trigger'] = 'no';
 
         $this->assertTrue($field->getValidator()->validate());
+    }
+
+    #[Test]
+    public function validateSkipsTheDefaultOfADisabledFieldThatIsNotSubmitted(): void
+    {
+        // A browser does not submit a disabled field, so there is no user
+        // input to validate and the default must not invalidate the form.
+        $form = new ValidForm('disabledform');
+        $toggle = $form->addField('toggle', 'Toggle', ValidForm::VFORM_BOOLEAN, [], [], ['default' => true]);
+        $fieldset = $form->addFieldset();
+        $fieldset->addCondition('enabled', true, [
+            new Comparison($toggle, ValidForm::VFORM_COMPARISON_EQUAL, 'on'),
+        ]);
+        $field = $form->addField(
+            'message',
+            'Message',
+            ValidForm::VFORM_TEXT,
+            ['maxLength' => 5],
+            [],
+            ['default' => 'too long']
+        );
+
+        $this->assertTrue($form->isValid());
+        $this->assertSame('too long', $field->getValue());
+
+        // Still enabled: the default is validated.
+        $_REQUEST['toggle'] = 'on';
+        $this->assertFalse($form->isValid());
+    }
+
+    #[Test]
+    public function validateChecksADisabledFieldThatIsSubmittedAnyway(): void
+    {
+        // "enabled => false" condition met: the field is disabled, but a
+        // crafted request can still submit a value.
+        $trigger = new Text('trigger', ValidForm::VFORM_STRING, 'Trigger');
+        $field = new Text('target', ValidForm::VFORM_STRING, 'Target', ['maxLength' => 5], [], ['default' => 'too long']);
+        $field->addCondition('enabled', false, [
+            [$trigger, ValidForm::VFORM_COMPARISON_EQUAL, 'yes'],
+        ]);
+
+        $_REQUEST['trigger'] = 'yes';
+        $this->assertTrue($field->getValidator()->validate());
+
+        $_REQUEST['target'] = 'also too long';
+        $this->assertFalse($field->getValidator()->validate());
+    }
+
+    #[Test]
+    public function validateKeepsACustomErrorOnADisabledField(): void
+    {
+        $trigger = new Text('trigger', ValidForm::VFORM_STRING, 'Trigger');
+        $field = new Text('target', ValidForm::VFORM_STRING, 'Target', [], [], ['default' => 'value']);
+        $field->addCondition('enabled', true, [
+            [$trigger, ValidForm::VFORM_COMPARISON_EQUAL, 'yes'],
+        ]);
+        $_REQUEST['trigger'] = 'no';
+        $field->setError('Custom error');
+
+        $this->assertFalse($field->getValidator()->validate());
+        $this->assertSame('Custom error', $field->getValidator()->getError());
     }
 
     #[Test]
