@@ -330,6 +330,31 @@ class FieldValidatorTest extends TestCase
     }
 
     #[Test]
+    public function validateCountsCharactersNotBytesForMaxLength(): void
+    {
+        // Every character here is more than one byte in UTF-8.
+        $field = new Text('title', ValidForm::VFORM_STRING, 'Title', ['maxLength' => 5]);
+
+        $_REQUEST['title'] = 'éééé–';
+        $this->assertTrue($field->getValidator()->validate());
+
+        $_REQUEST['title'] = 'ééééé–';
+        $this->assertFalse($field->getValidator()->validate());
+    }
+
+    #[Test]
+    public function validateCountsCharactersNotBytesForMinLength(): void
+    {
+        $field = new Text('title', ValidForm::VFORM_STRING, 'Title', ['minLength' => 5]);
+
+        $_REQUEST['title'] = 'éééé';
+        $this->assertFalse($field->getValidator()->validate());
+
+        $_REQUEST['title'] = 'ééééé';
+        $this->assertTrue($field->getValidator()->validate());
+    }
+
+    #[Test]
     public function validateAcceptsInputAtExactMinLength(): void
     {
         $field = new Text(
